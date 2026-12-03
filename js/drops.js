@@ -12,7 +12,7 @@
   const KG = window.FR;
   const INTERVALS = [0, 1, 3, 7, 16, 35, 90];
   const LENGTHS = [3, 5, 10];
-  const SPELL_RE = /^(?:(?:le|la|les|un|une|des) |l’)?[a-zàâäéèêëîïôöùûüçœ]{2,10}$/;
+  const SPELL_RE = /^(?:(?:le|la|les|un|une|des|du|au|aux|de|d’|d'|je|j’|j'|tu|il|elle|on|nous|vous|ils|elles) )?[a-zàâäéèêëîïôöùûüçœ'’-]{2,28}(?: [a-zàâäéèêëîïôöùûüçœ'’-]{1,22}){0,3}$/i;
   const bareWord = (k) => String(k).replace(/^(le|la|les|un|une|des) /, '').replace(/^l’/, '');
 
   ['drops', 'drop'].forEach((k) => { if (!A.NAV_GROUPS.review.includes(k)) A.NAV_GROUPS.review.push(k); });
@@ -34,20 +34,14 @@
     }));
     return WORDS;
   }
-  const GROUPS = [['a1', 'A1 Essentials'], ['beg', 'Beginner'], ['int', 'Intermediate'], ['adv', 'Advanced']];
-  const OLD_GROUP = { greetings: 'phrases', food: 'everyday', fruit: 'everyday', animals: 'nature', family: 'people', jobs: 'people', body: 'people',
-    nature: 'nature', home: 'places', town: 'places', travel: 'places', clothes: 'everyday', colours: 'core', numbers: 'time', actions: 'core', describing: 'core' };
-  D.topics.forEach((t) => { if (!t.group) t.group = OLD_GROUP[t.id] || 'a1'; });
-  const DROPS_COLORS = {
-    a1:  ['#00B894', '#55EFC4'],
-    beg: ['#0984E3', '#74B9FF'],
-    int: ['#6C5CE7', '#A29BFE'],
-    adv: ['#FF5E62', '#FF9966']
-  };
-  D.topics.forEach((t) => {
-    const pair = DROPS_COLORS[t.group] || DROPS_COLORS.a1;
-    if (!t.color) t.color = pair[0];
-    if (!t.color2) t.color2 = pair[1];
+  const GROUPS = Array.isArray(D.groups) && D.groups.length
+    ? D.groups
+    : [['a1', 'A1 Essentials'], ['beg', 'Beginner'], ['int', 'Intermediate'], ['adv', 'Advanced']];
+  const FALLBACK_COLORS = ['#00B894', '#0984E3', '#6C5CE7', '#FF5E62', '#ED7E0E', '#0AB1B4'];
+  D.topics.forEach((t, idx) => {
+    if (!t.group) t.group = GROUPS[0][0];
+    if (!t.color) t.color = FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+    if (!t.color2) t.color2 = t.color;
   });
   const topicWords = (t) => t.words.map((k) => words().get(k)).filter(Boolean);
   const topicById = (id) => D.topics.find((t) => t.id === id);
@@ -217,7 +211,7 @@
           <input type="search" class="search drops-find" placeholder="Search any French or English word…" aria-label="Search decks and words">
         </div>
         <div class="seg drops-tabs" role="tablist" aria-label="Skill level">
-          ${GROUPS.map(([gid, gname], idx) => `<button type="button" data-grp="${gid}" aria-pressed="${idx === 0}">${esc(gname)} <small>(${D.topics.filter((t) => t.group === gid).length})</small></button>`).join('')}
+          ${GROUPS.map(([gid, gname], idx) => `<button type="button" data-grp="${gid}" aria-pressed="${activeGrp === gid}">${esc(gname)} <small>(${D.topics.filter((t) => t.group === gid).length})</small></button>`).join('')}
           <button type="button" data-grp="all" aria-pressed="false">All decks</button>
         </div>
         <div class="drops-decks"></div>
@@ -233,8 +227,9 @@
     bindLength(main);
     const decksEl = $('.drops-decks', main);
     const findEl = $('.drops-find', main);
-    let activeGrp = (store.d.settings || {}).dropsGrp || 'a1';
-    if (activeGrp !== 'all' && !GROUPS.some((g) => g[0] === activeGrp)) activeGrp = 'a1';
+    const firstGrp = (GROUPS[0] && GROUPS[0][0]) || 'all';
+    let activeGrp = (store.d.settings || {}).dropsGrp || 'all';
+    if (activeGrp !== 'all' && !GROUPS.some((g) => g[0] === activeGrp)) activeGrp = firstGrp;
     const renderDecks = () => {
       const qtxt = (findEl.value || '').trim().toLowerCase();
       $$('[data-grp]', main).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.grp === activeGrp)));
@@ -251,7 +246,7 @@
         <div class="topic-grid">${list.map((t) => { const tp = progress(topicWords(t)); return `
           <a class="topic" href="#drops-${t.id}" style="--tc:${t.color}">
             ${topicIconHtml(t.icon, 'topic-icon')}
-            <span class="topic-name">${esc(t.name)}</span><span class="topic-kg" lang="fr">${esc(t.fr)}</span>
+            <span class="topic-name">${esc(t.name)}</span>${t.unit ? `<span class="topic-unit">${esc(t.unit)}</span>` : ''}<span class="topic-kg" lang="fr">${esc(t.fr)}</span>
             <span class="topic-bar" aria-hidden="true"><i style="width:${(tp.seen / tp.total) * 100}%"></i></span>
             <span class="topic-meta">${tp.seen === tp.total ? 'All learned' : `${tp.seen} of ${tp.total} words`}${tp.due ? ` · <b>${tp.due} to refresh</b>` : ''}</span>
           </a>`; }).join('')}</div>`;
