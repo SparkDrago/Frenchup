@@ -928,14 +928,40 @@ body:not(.show-ar) .ca-line { display: none; }
 }
 
 
-/* ======================== Drops UI/UX & VFX Overhaul ======================== */
-.pic-lottie, .pic-img { display: inline-grid; place-items: center; }
-.pic-img img, .pic-lottie svg { width: 100%; height: 100%; object-fit: contain; }
-.pic-lottie.xl, .pic-img.xl { width: 175px; height: 175px; }
-.pic-lottie.lg, .pic-img.lg { width: 135px; height: 135px; }
-.pic-lottie.md, .pic-img.md { width: 78px; height: 78px; }
-.pic-lottie.sm, .pic-img.sm { width: 44px; height: 44px; }
-.pic-lottie.xs, .pic-img.xs { width: 32px; height: 32px; }
+/* ======================== Drops UI/UX, SVG Badges & VFX ======================== */
+.drops-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin: 36px 0 14px; }
+.drops-find { flex: 1 1 240px; max-width: 340px; }
+.drops-tabs { margin-bottom: 10px; }
+.drops-tabs button small { opacity: .7; font-weight: 400; }
+
+.topic-svg-icon { display: inline-grid; place-items: center; width: 54px; height: 54px; }
+.topic-svg-icon img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .18)); }
+.th-icon.topic-svg-icon { width: 72px; height: 72px; }
+
+.pic-lottie { display: inline-grid; place-items: center; }
+.pic-lottie svg { width: 100%; height: 100%; object-fit: contain; }
+.pic-lottie.xl { width: 175px; height: 175px; }
+.pic-lottie.lg { width: 135px; height: 135px; }
+.pic-lottie.md { width: 78px; height: 78px; }
+.pic-lottie.sm { width: 44px; height: 44px; }
+.pic-lottie.xs { width: 32px; height: 32px; }
+
+/* Drops SVGs use fill="#fff" — mount them on vibrant topic-colored badges */
+.pic-img {
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(145deg, var(--tc, #6C5CE7), color-mix(in srgb, var(--tc, #6C5CE7) 72%, #101528));
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--tc, #6C5CE7) 75%, #000);
+  overflow: hidden;
+}
+.pic-img img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .14)); }
+.pic-img.xl { width: 176px; height: 176px; border-radius: 36px; padding: 20px; }
+.pic-img.lg { width: 136px; height: 136px; border-radius: 28px; padding: 16px; }
+.pic-img.md { width: 82px; height: 82px; border-radius: 20px; padding: 10px; }
+.pic-img.sm { width: 44px; height: 44px; border-radius: 12px; padding: 6px; box-shadow: none; }
+.pic-img.xs { width: 34px; height: 34px; border-radius: 10px; padding: 4px; box-shadow: none; }
+.pic-img.img-miss::after { content: attr(aria-label); color: #fff; font-size: .72rem; font-weight: 700; text-align: center; padding: 4px; line-height: 1.2; }
+.wl-say .pic-img.sm { width: 48px; height: 48px; }
 
 /* Lottie VFX overlays */
 .drop-vfx {
