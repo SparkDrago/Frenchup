@@ -38,6 +38,14 @@
     ? D.groups
     : [['a1', 'A1 Essentials'], ['beg', 'Beginner'], ['int', 'Intermediate'], ['adv', 'Advanced']];
   const FALLBACK_COLORS = ['#00B894', '#0984E3', '#6C5CE7', '#FF5E62', '#ED7E0E', '#0AB1B4'];
+  // English names for decks, units and categories (js/data/drops-en.js); the French ones stay as subtitles.
+  const EN = window.DROPS_EN || {};
+  const enOf = (map, s) => (s && map && (map[s] || map[String(s).replace(/\u00a0/g, ' ')])) || '';
+  GROUPS.forEach((g) => { const e = enOf(EN.groups, g[1]); if (e) { g[2] = g[1]; g[1] = e; } });
+  D.topics.forEach((t) => {
+    t.nameFr = t.name; t.name = enOf(EN.names, t.name) || t.name;
+    if (t.unit) { t.unitFr = t.unit; t.unit = enOf(EN.units, t.unit) || t.unit; }
+  });
   D.topics.forEach((t, idx) => {
     if (!t.group) t.group = GROUPS[0][0];
     if (!t.color) t.color = FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
@@ -244,7 +252,7 @@
       $$('[data-grp]', main).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.grp === activeGrp)));
       const matchesTopic = (t) => {
         if (!qtxt) return activeGrp === 'all' || t.group === activeGrp;
-        if (t.name.toLowerCase().includes(qtxt) || t.fr.toLowerCase().includes(qtxt)) return true;
+        if ([t.name, t.nameFr, t.unit, t.unitFr, t.fr].some((x) => x && x.toLowerCase().includes(qtxt))) return true;
         return topicWords(t).some((w) => w.k.toLowerCase().includes(qtxt) || w.en.toLowerCase().includes(qtxt));
       };
       const grps = qtxt || activeGrp === 'all' ? GROUPS : GROUPS.filter((g) => g[0] === activeGrp);
@@ -255,7 +263,7 @@
         <div class="topic-grid">${list.map((t) => { const tp = progress(topicWords(t)); return `
           <a class="topic" href="#drops-${t.id}" style="--tc:${t.color}">
             ${topicIconHtml(t.icon, 'topic-icon')}
-            <span class="topic-name">${esc(t.name)}</span>${t.unit ? `<span class="topic-unit">${esc(t.unit)}</span>` : ''}<span class="topic-kg" lang="fr">${esc(t.fr)}</span>
+            <span class="topic-name">${esc(t.name)}</span>${t.nameFr && t.nameFr !== t.name ? `<span class="topic-kg" lang="fr">${esc(t.nameFr)}</span>` : ''}${t.unit ? `<span class="topic-unit">${esc(t.unit)}</span>` : ''}
             <span class="topic-bar" aria-hidden="true"><i style="width:${(tp.seen / tp.total) * 100}%"></i></span>
             <span class="topic-meta">${tp.seen === tp.total ? 'All learned' : `${tp.seen} of ${tp.total} words`}${tp.due ? ` · <b>${tp.due} to refresh</b>` : ''}</span>
           </a>`; }).join('')}</div>`;
@@ -282,7 +290,7 @@
     const dots = (n) => `<span class="str s${n}" aria-label="${['new', 'learning', 'good', 'strong'][n]}"><i></i><i></i><i></i></span>`;
     main.innerHTML = `<header class="topic-head" style="--tc:${t.color}"><div class="wrap">
         <div class="crumbs"><a href="#drops">Word drops</a></div>
-        <div class="th-row">${topicIconHtml(t.icon, 'th-icon')}<div><h1>${esc(t.name)}</h1><div class="kgt" lang="fr">${esc(t.fr)}</div></div></div>
+        <div class="th-row">${topicIconHtml(t.icon, 'th-icon')}<div><h1>${esc(t.name)}</h1><div class="kgt" lang="fr">${esc(t.nameFr && t.nameFr !== t.name ? t.nameFr : t.fr)}</div></div></div>
         <div class="th-progress"><span class="topic-bar"><i style="width:${(tp.seen / tp.total) * 100}%"></i></span><span>${tp.seen} of ${tp.total} learned · ${tp.strong} strong${tp.due ? ` · ${tp.due} to refresh` : ''}</span></div>
         <div class="dt-row">${lengthPicker()}<button class="btn btn-gold" data-start="topic">${complete ? (tp.due ? 'Refresh this topic' : 'Practise again') : tp.seen ? 'Continue' : 'Start this topic'}</button></div>
       </div></header>
