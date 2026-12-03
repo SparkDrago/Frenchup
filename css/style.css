@@ -1090,7 +1090,7 @@ body:not(.show-ar) .ca-line { display: none; }
 .bub:hover:not(:disabled):not(.on) { border-color: #fff; color: #fff; }
 .bub.near { border-color: #fff; color: #fff; }
 .bub.on { background: #fff; border-color: #fff; color: var(--tc, var(--indigo)); transform: scale(1.08); }
-.bub.hint { animation: bub-pulse 1s ease infinite; border-color: #fff; color: #fff; }
+.bub.hint:not(.on) { animation: bub-pulse 1s ease infinite; border-color: #fff; color: #fff; }
 @keyframes bub-pulse { 50% { box-shadow: 0 0 0 8px rgba(255,255,255,.25); } }
 .bub.nope { animation: shake .35s ease; border-color: #ffb3b3; color: #ffd6d6; }
 .bub-grid.right .bub.on { animation: bub-pop .4s ease; }

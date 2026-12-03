@@ -581,35 +581,45 @@
       const gridEl = $('.bub-grid', card), lines = $('.bub-lines', card), doneEl = $('.bub-done', card);
       const btn = (c) => $(`.bub[data-c="${c}"]`, gridEl);
       let pos = 0, mistakes = 0, last = -1, dragging = false;
+      const picked = []; // cells in the order the learner chose them (the line follows this)
       const near = (a, b) => a >= 0 && b >= 0 && Math.abs((a % size) - (b % size)) <= 1 && Math.abs(Math.floor(a / size) - Math.floor(b / size)) <= 1;
       // The word as typed so far, with spaces and apostrophes filled in automatically.
       const shown = () => { let k = 0, out = ''; for (const ch of full) { if (k >= pos) break; out += ch; if (isBubbleLetter(ch)) k++; } return out; };
       const paint = () => {
         doneEl.textContent = shown();
         $$('.bub', gridEl).forEach((b) => { const c = +b.dataset.c; b.classList.toggle('near', pos > 0 && !b.classList.contains('on') && near(c, last) && !b.disabled); });
-        const r = gridEl.getBoundingClientRect(), pts = path.slice(0, pos).map((c) => { const q = btn(c).getBoundingClientRect(); return `${q.left - r.left + q.width / 2},${q.top - r.top + q.height / 2}`; });
+        const r = gridEl.getBoundingClientRect(), pts = picked.map((c) => { const q = btn(c).getBoundingClientRect(); return `${q.left - r.left + q.width / 2},${q.top - r.top + q.height / 2}`; });
         lines.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
         lines.innerHTML = pts.length > 1 ? `<polyline points="${pts.join(' ')}"/>` : '';
       };
       const finish = (skipped) => {
         card.dataset.done = '1'; dragging = false;
+        const caret = $('.bub-caret', card); if (caret) caret.remove();
+        if (skipped) doneEl.textContent = full;
         $$('.bub', gridEl).forEach((b) => { b.disabled = true; });
-        const ok = !skipped && mistakes < 2;
+        const ok = !skipped && mistakes < 3;
         answered(it, ok);
         if (ok) { gridEl.classList.add('right'); say(full); success(next); } else failure(w);
       };
-      const choose = (b) => {
+      // Next bubble to suggest: the planned cell if still free, otherwise any free bubble with the needed letter.
+      const nextCell = () => {
+        const want = letters[pos];
+        if (!picked.includes(path[pos]) && grid[path[pos]] === want) return path[pos];
+        return grid.findIndex((l, c) => l === want && !picked.includes(c));
+      };
+      const choose = (b, viaDrag) => {
         if (!b || b.disabled || card.dataset.done || b.classList.contains('on')) return;
-        const want = letters[pos], c = +b.dataset.c;
-        // Any bubble with the right letter counts (by tap, or by swipe from a touching bubble).
-        if (b.textContent === want) {
-          if (c !== path[pos]) { const i = path.indexOf(c, pos); if (i > pos) [path[pos], path[i]] = [path[i], path[pos]]; else path[pos] = c; }
-          b.classList.add('on'); pos++; last = c; sfx(pos === n ? 'spell' : 'tap'); paint();
+        const c = +b.dataset.c;
+        if (b.textContent === letters[pos]) {
+          $$('.bub.hint', gridEl).forEach((x) => x.classList.remove('hint'));
+          b.classList.add('on'); picked.push(c); pos++; last = c; sfx(pos === n ? 'spell' : 'tap'); paint();
           if (pos === n) finish(false);
-        } else {
-          mistakes++; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 600); sfx('miss');
-          if (mistakes >= 2) { const h = btn(path[pos]); h.classList.add('hint'); }
+          return;
         }
+        // Sliding a finger across the grid brushes past other letters: only a deliberate tap counts as a mistake.
+        if (viaDrag) return;
+        mistakes++; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 600); sfx('miss');
+        if (mistakes >= 2) { const h = btn(nextCell()); if (h) h.classList.add('hint'); }
       };
       gridEl.addEventListener('pointerdown', (e) => { const b = e.target.closest('.bub'); if (!b) return; e.preventDefault(); dragging = true; gridEl.setPointerCapture(e.pointerId); choose(b); });
       gridEl.addEventListener('pointermove', (e) => {
@@ -617,7 +627,7 @@
         const b = document.elementFromPoint(e.clientX, e.clientY); const bb = b && b.closest && b.closest('.bub');
         if (bb && !bb.classList.contains('on') && gridEl.contains(bb)) {
           const q = bb.getBoundingClientRect(), dx = e.clientX - (q.left + q.width / 2), dy = e.clientY - (q.top + q.height / 2);
-          if (dx * dx + dy * dy < (q.width * 0.38) ** 2) choose(bb); // only the bubble's centre counts, so diagonal swipes don't clip neighbours
+          if (dx * dx + dy * dy < (q.width * 0.38) ** 2) choose(bb, true); // only the bubble's centre counts, so diagonal swipes don't clip neighbours
         }
       });
       const up = () => { dragging = false; };
