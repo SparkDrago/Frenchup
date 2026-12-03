@@ -76,7 +76,7 @@
       return `<span class="pic pic-lottie ${cls || ''}" data-lottie="assets/wordAnimations/word_animation_${esc(p.slice(5))}.json" role="img" aria-label="${esc(w.en)}"></span>`;
     }
     if (p.startsWith('img:')) {
-      return `<span class="pic pic-img ${cls || ''}" role="img" aria-label="${esc(w.en)}"><img src="assets/drops/${esc(p.slice(4))}" alt="${esc(w.en)}" loading="lazy" onerror="this.parentElement.classList.add('img-miss');this.remove()"></span>`;
+      return `<span class="pic pic-img ${cls || ''}" role="img" aria-label="${esc(w.en)}"><img src="assets/drops/${esc(p.slice(4))}" alt="${esc(w.en)}" loading="lazy" data-miss="pic"></span>`;
     }
     if (p.startsWith('c:')) return `<span class="pic pic-sw ${cls || ''}" style="--sw:${esc(p.slice(2))}" role="img" aria-label="${esc(w.en)}"></span>`;
     if (p.startsWith('n:')) return `<span class="pic pic-num ${cls || ''}" role="img" aria-label="${esc(w.en)}">${esc(p.slice(2))}</span>`;
@@ -87,10 +87,18 @@
   function topicIconHtml(icon, cls) {
     const p = icon || '';
     if (p.startsWith('img:')) {
-      return `<span class="${cls} topic-svg-icon" aria-hidden="true"><img src="assets/drops/${esc(p.slice(4))}" alt="" loading="lazy" onerror="this.remove()"></span>`;
+      return `<span class="${cls} topic-svg-icon" aria-hidden="true"><img src="assets/drops/${esc(p.slice(4))}" alt="" loading="lazy" data-miss="icon"></span>`;
     }
     return `<span class="${cls}" aria-hidden="true">${p}</span>`;
   }
+
+  // Missing pictures: the site's security policy forbids inline onerror handlers, so one capture listener handles them.
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.dataset.miss) return;
+    if (img.dataset.miss === 'pic' && img.parentElement) img.parentElement.classList.add('img-miss');
+    img.remove();
+  }, true);
 
   function mountLottie(root) {
     if (!window.lottie) return;
@@ -190,6 +198,10 @@
   A.ROUTES.drops = function hub() {
     const main = A.main(), q = quickPlan(), all = [...words().values()], p = progress(all);
     const st = store.d.stats || {};
+    // The saved skill-level tab is needed by the template below, so it must be set before it.
+    const firstGrp = (GROUPS[0] && GROUPS[0][0]) || 'all';
+    let activeGrp = (store.d.settings || {}).dropsGrp || 'all';
+    if (activeGrp !== 'all' && !GROUPS.some((g) => g[0] === activeGrp)) activeGrp = firstGrp;
     main.innerHTML = `<header class="page-head"><div class="wrap"><h1>Word drops</h1><div class="kgt">Gouttes</div>
       <p>A few minutes, a handful of words, pictures instead of translations. Your brain remembers images faster than lists, and short daily sessions stick better than long ones.</p></div></header>
       <div class="wrap drops-hub">
@@ -227,9 +239,6 @@
     bindLength(main);
     const decksEl = $('.drops-decks', main);
     const findEl = $('.drops-find', main);
-    const firstGrp = (GROUPS[0] && GROUPS[0][0]) || 'all';
-    let activeGrp = (store.d.settings || {}).dropsGrp || 'all';
-    if (activeGrp !== 'all' && !GROUPS.some((g) => g[0] === activeGrp)) activeGrp = firstGrp;
     const renderDecks = () => {
       const qtxt = (findEl.value || '').trim().toLowerCase();
       $$('[data-grp]', main).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.grp === activeGrp)));
