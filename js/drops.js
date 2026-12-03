@@ -39,6 +39,20 @@
   const OLD_GROUP = { greetings: 'phrases', food: 'everyday', fruit: 'everyday', animals: 'nature', family: 'people', jobs: 'people', body: 'people',
     nature: 'nature', home: 'places', town: 'places', travel: 'places', clothes: 'everyday', colours: 'core', numbers: 'time', actions: 'core', describing: 'core' };
   D.topics.forEach((t) => { if (!t.group) t.group = OLD_GROUP[t.id] || 'everyday'; });
+  const DROPS_COLORS = {
+    everyday: ['#FF5E62', '#FF9966'],
+    people:   ['#6C5CE7', '#A29BFE'],
+    places:   ['#0984E3', '#74B9FF'],
+    nature:   ['#00B894', '#55EFC4'],
+    core:     ['#E84393', '#FD79A8'],
+    time:     ['#FDCB6E', '#E17055'],
+    phrases:  ['#00CEC9', '#0984E3']
+  };
+  D.topics.forEach((t) => {
+    const pair = DROPS_COLORS[t.group] || DROPS_COLORS.everyday;
+    if (!t.color) t.color = pair[0];
+    if (!t.color2) t.color2 = pair[1];
+  });
   const topicWords = (t) => t.words.map((k) => words().get(k)).filter(Boolean);
   const topicById = (id) => D.topics.find((t) => t.id === id);
 
@@ -68,10 +82,31 @@
   /* ------------------------------ Pictures -------------------------------- */
   function pic(w, cls) {
     const p = w.pic || '';
+    if (p.startsWith('anim:')) {
+      return `<span class="pic pic-lottie ${cls || ''}" data-lottie="assets/wordAnimations/word_animation_${esc(p.slice(5))}.json" role="img" aria-label="${esc(w.en)}"></span>`;
+    }
+    if (p.startsWith('img:')) {
+      return `<span class="pic pic-img ${cls || ''}" role="img" aria-label="${esc(w.en)}"><img src="assets/drops/${esc(p.slice(4))}" alt="${esc(w.en)}" loading="lazy"></span>`;
+    }
     if (p.startsWith('c:')) return `<span class="pic pic-sw ${cls || ''}" style="--sw:${esc(p.slice(2))}" role="img" aria-label="${esc(w.en)}"></span>`;
     if (p.startsWith('n:')) return `<span class="pic pic-num ${cls || ''}" role="img" aria-label="${esc(w.en)}">${esc(p.slice(2))}</span>`;
     if (p) return `<span class="pic pic-emo ${cls || ''}" role="img" aria-label="${esc(w.en)}">${p}</span>`;
     return `<span class="pic pic-txt ${cls || ''}">${esc(w.en)}</span>`;
+  }
+
+  function mountLottie(root) {
+    if (!window.lottie) return;
+    $$('[data-lottie]', root).forEach((el) => {
+      if (el.dataset.mounted) return;
+      el.dataset.mounted = '1';
+      window.lottie.loadAnimation({
+        container: el,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: el.dataset.lottie
+      });
+    });
   }
 
   /* ------------------------- Sound and haptics ---------------------------- */
@@ -175,6 +210,7 @@
       <div class="wrap"><ul class="wordlist">${list.map((w) => `<li><button type="button" class="wl-say" data-say="${esc(w.k)}" aria-label="Listen to ${esc(w.k)}">${pic(w, 'sm')}</button>
         <div class="wl-text"><span class="wl-kg" lang="fr">${esc(w.k)}</span>${tl(w.k)}<span class="wl-en">${esc(w.en)}</span></div>${dots(strengthOf(w))}</li>`).join('')}</ul></div>`;
     bindLength(main);
+    mountLottie(main);
     main.addEventListener('click', (e) => { if (e.target.closest('[data-start]')) start({ mode: 'topic', topic: t.id }); });
   }]);
 
@@ -290,7 +326,7 @@
       $('button', fb).addEventListener('click', go); $('button', fb).focus({ preventScroll: true }); onEnter = go;
     }
     const toTop = () => { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' }); };
-    const render = (html, cls) => { body.innerHTML = `<div class="drop-card ${cls || ''}">${html}</div>`; onEnter = null; toTop(); return $('.drop-card', body); };
+    const render = (html, cls) => { body.innerHTML = `<div class="drop-card ${cls || ''}">${html}</div>`; mountLottie(body); onEnter = null; toTop(); return $('.drop-card', body); };
     const optsHtml = (list, mode) => `<div class="dopts n${list.length}">${list.map((o, i) => `<button type="button" class="dopt ${mode}" data-i="${i}"><span class="key" aria-hidden="true">${i + 1}</span>${mode === 'kg' ? `<span class="dopt-kg" lang="fr">${esc(o.k)}</span>${tl(o.k)}` : `${pic(o, 'md')}<span class="dopt-en">${esc(o.en)}</span>`}</button>`).join('')}</div>`;
     function bindOpts(card, list, it, onRight) {
       card.addEventListener('click', (e) => {
@@ -328,9 +364,27 @@
       $('.got', card).addEventListener('click', got);
       onEnter = got; S.onUp = know;
       let y0 = null;
-      card.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) { y0 = e.clientY; card.setPointerCapture(e.pointerId); } });
-      card.addEventListener('pointermove', (e) => { if (y0 != null) { const dy = Math.min(0, e.clientY - y0); card.style.transform = `translateY(${dy}px)`; card.style.opacity = String(1 + dy / 400); } });
-      const end = (e) => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; card.style.transform = ''; card.style.opacity = ''; if (dy < -80) know(); };
+      card.addEventListener('pointerdown', (e) => {
+        if (!e.target.closest('button')) { y0 = e.clientY; card.setPointerCapture(e.pointerId); card.classList.add('dragging'); }
+      });
+      card.addEventListener('pointermove', (e) => {
+        if (y0 == null) return;
+        const dy = e.clientY - y0;
+        card.style.transform = `translateY(${dy}px) rotate(${dy * 0.03}deg)`;
+        card.style.opacity = String(Math.max(0.35, 1 - Math.abs(dy) / 360));
+        card.classList.toggle('swipe-up', dy < -35);
+        card.classList.toggle('swipe-down', dy > 35);
+      });
+      const end = (e) => {
+        if (y0 == null) return;
+        const dy = e.clientY - y0;
+        y0 = null;
+        card.classList.remove('dragging', 'swipe-up', 'swipe-down');
+        card.style.transform = '';
+        card.style.opacity = '';
+        if (dy < -80) know();
+        else if (dy > 80) got();
+      };
       card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
     }
 
