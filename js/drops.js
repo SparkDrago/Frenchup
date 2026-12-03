@@ -97,10 +97,13 @@
   const strengthOf = (w) => { const s = srs(w.k); return !s ? 0 : s.box <= 2 ? 1 : s.box <= 4 ? 2 : 3; };
 
   /* ------------------------------ Pictures -------------------------------- */
+  const stillOf = (en) => String(en || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.svg';
   function pic(w, cls) {
     const p = w.pic || '';
     if (p.startsWith('anim:')) {
-      return `<span class="pic pic-lottie ${cls || ''}" data-lottie="assets/wordAnimations/word_animation_${esc(p.slice(5))}.json" role="img" aria-label="${esc(w.en)}"></span>`;
+      // Animated words also have a still picture named after the English word (woof → woof.svg).
+      // The still shows straight away; it is swapped for the animation only if the Lottie player has loaded.
+      return `<span class="pic pic-img pic-lottie ${cls || ''}" data-lottie="assets/wordAnimations/word_animation_${esc(p.slice(5))}.json" role="img" aria-label="${esc(w.en)}"><img src="assets/drops/${esc(stillOf(w.en))}" alt="${esc(w.en)}" loading="lazy" data-miss="pic"></span>`;
     }
     if (p.startsWith('img:')) {
       return `<span class="pic pic-img ${cls || ''}" role="img" aria-label="${esc(w.en)}"><img src="assets/drops/${esc(p.slice(4))}" alt="${esc(w.en)}" loading="lazy" data-miss="pic"></span>`;
@@ -132,13 +135,11 @@
     $$('[data-lottie]', root).forEach((el) => {
       if (el.dataset.mounted) return;
       el.dataset.mounted = '1';
-      window.lottie.loadAnimation({
-        container: el,
-        renderer: 'svg',
-        loop: true,
-        autoplay: true,
-        path: el.dataset.lottie
-      });
+      // Keep the still picture until the animation has actually loaded, so a failed load never leaves a blank.
+      const still = el.querySelector('img');
+      const anim = window.lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: true, path: el.dataset.lottie });
+      anim.addEventListener('DOMLoaded', () => { if (still) still.remove(); el.classList.remove('pic-img'); });
+      anim.addEventListener('data_failed', () => { $$('svg', el).forEach((x) => x.remove()); });
     });
   }
 
