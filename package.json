@@ -1,0 +1,7 @@
+{
+  "name": "francais",
+  "private": true,
+  "description": "French for Canada, zero to NCLC 7 (TCF Canada) — static app + zero-dependency Vercel functions",
+  "scripts": { "dev": "node dev-server.js", "test": "node data-src/test_fr.js && node data-src/check_content.js" },
+  "engines": { "node": "22.x" }
+}
