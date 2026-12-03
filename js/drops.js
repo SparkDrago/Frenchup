@@ -109,22 +109,60 @@
     });
   }
 
+  const VFX_PATHS = {
+    tick: 'assets/vfx/tick.json',
+    cross: 'assets/vfx/cross.json',
+    sparkles: 'assets/vfx/sparkles.json',
+    confetti: 'assets/vfx/confetti.json'
+  };
+  function playVfx(type, host) {
+    if (!window.lottie || !VFX_PATHS[type] || !host) return;
+    const el = document.createElement('div');
+    el.className = 'drop-vfx vfx-' + type;
+    el.setAttribute('aria-hidden', 'true');
+    host.appendChild(el);
+    const anim = window.lottie.loadAnimation({
+      container: el,
+      renderer: 'svg',
+      loop: false,
+      autoplay: true,
+      path: VFX_PATHS[type]
+    });
+    anim.addEventListener('complete', () => { anim.destroy(); el.remove(); });
+    setTimeout(() => { if (el.isConnected) { anim.destroy(); el.remove(); } }, 2200);
+  }
+
   /* ------------------------- Sound and haptics ---------------------------- */
   let actx = null;
   const soundOn = () => (store.d.settings || {}).dropsSound !== false;
+  const SFX_MAP = {
+    ok: 'assets/sfx/tick_normal_001.mp3',
+    streak: 'assets/sfx/tick_five_row_001.mp3',
+    bad: 'assets/sfx/fail_boop_001.mp3',
+    newWord: 'assets/sfx/effect_new_word.mp3',
+    tap: 'assets/sfx/bubble_tap_001.mp3',
+    untap: 'assets/sfx/bubble_untap_001.mp3',
+    match: 'assets/sfx/bubble_correct_001.mp3',
+    miss: 'assets/sfx/bubble_incorrect_001.mp3',
+    spell: 'assets/sfx/spelling_bubble_correct_001.mp3',
+    win: 'assets/sfx/topic_celebration_rank_1_001.mp3',
+    in: 'assets/sfx/image_in_001.mp3'
+  };
+  const SFX_CACHE = {};
+  function sfx(name) {
+    if (!soundOn()) return;
+    const src = SFX_MAP[name];
+    if (!src) return;
+    try {
+      const a = (SFX_CACHE[src] = SFX_CACHE[src] || new Audio(src)).cloneNode();
+      a.volume = 0.7;
+      a.play().catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
   function blip(ok) {
     if (navigator.vibrate) { try { navigator.vibrate(ok ? 12 : [30, 40, 30]); } catch (e) { /* ignore */ } }
     if (!soundOn()) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const t = actx.currentTime;
-      (ok ? [660, 990] : [233, 175]).forEach((f, i) => {
-        const o = actx.createOscillator(), g = actx.createGain(), s = t + i * 0.08;
-        o.type = ok ? 'sine' : 'triangle'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.16, s + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.13);
-        o.connect(g); g.connect(actx.destination); o.start(s); o.stop(s + 0.15);
-      });
-    } catch (e) { /* audio not available */ }
+    sfx(ok ? 'ok' : 'bad');
   }
   const say = (k) => A.say(k);
 
@@ -316,9 +354,9 @@
 
     /* ---- feedback helpers ---- */
     let onEnter = null;
-    function success(after) { blip(true); S.busy = true; setTimeout(() => { S.busy = false; after(); }, 750); }
+    function success(after) { blip(true); playVfx('tick', body); S.busy = true; setTimeout(() => { S.busy = false; after(); }, 780); }
     function failure(w) {
-      blip(false); say(w.k);
+      blip(false); playVfx('cross', body); say(w.k);
       const fb = document.createElement('div'); fb.className = 'drop-fb'; fb.setAttribute('role', 'status');
       fb.innerHTML = `${pic(w, 'xs')}<div><b lang="fr">${esc(w.k)}</b> ${tl(w.k)}<span>${esc(w.en)}</span></div><button type="button" class="btn btn-ink">Continue</button>`;
       body.appendChild(fb);
@@ -349,8 +387,8 @@
         <div class="intro-en">${esc(w.en)}</div>${A.arHint(w.k)}
         <button type="button" class="drop-say" data-say="${esc(w.k)}" aria-label="Listen again">${A.ICON_SAY}</button>
         <div class="intro-actions"><button type="button" class="btn btn-line know">I know this <span aria-hidden="true">↑</span></button><button type="button" class="btn btn-ink got">Got it</button></div>
-        <p class="intro-hint">Swipe the card up if you already know it.</p>`, 'intro');
-      say(w.k);
+        <p class="intro-hint">Swipe up if you know it · Swipe down to learn</p>`, 'intro');
+      sfx('newWord'); say(w.k);
       const know = () => {
         if (card.dataset.done) return; card.dataset.done = '1';
         markKnown(w.k); store.save(); S.known.push(w); setCount(); card.classList.add('fly'); S.step++;
@@ -382,8 +420,8 @@
         card.classList.remove('dragging', 'swipe-up', 'swipe-down');
         card.style.transform = '';
         card.style.opacity = '';
-        if (dy < -80) know();
-        else if (dy > 80) got();
+        if (dy < -80) { sfx('untap'); know(); }
+        else if (dy > 80) { sfx('tap'); got(); }
       };
       card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
     }
@@ -441,7 +479,7 @@
       };
       card.addEventListener('click', (e) => {
         const b = e.target.closest('.dchunk'); if (!b || card.dataset.done) return;
-        (b.parentElement === poolEl ? slot : poolEl).appendChild(b); check();
+        const toSlot = b.parentElement === poolEl; sfx(toSlot ? 'tap' : 'untap'); (toSlot ? slot : poolEl).appendChild(b); check();
       });
       $('.spell-skip', card).addEventListener('click', () => { if (card.dataset.done) return; card.dataset.done = '1'; answered(it, false); failure(w); });
       S.keys = (e) => { // type letters to pick blocks
@@ -500,6 +538,7 @@
       $('.again', body).addEventListener('click', () => start(opts));
       $('.again', body).focus({ preventScroll: true });
       onEnter = () => start(opts);
+      if (S.mastered.length + S.known.length > 0) { sfx('win'); playVfx('confetti', body); }
       count.textContent = ''; bar.style.width = '0%'; toTop();
     }
 

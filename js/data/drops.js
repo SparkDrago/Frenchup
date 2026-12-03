@@ -13,9 +13,9 @@
     ['le raisin', 'grapes', '🍇'], ['la cerise', 'cherry', '🍒'], ['la pêche', 'peach', '🍑'], ['le melon', 'melon', '🍈'], ['la tomate', 'tomato', '🍅'], ['la carotte', 'carrot', '🥕'],
     ['la pomme de terre', 'potato', '🥔'], ['l’oignon', 'onion', '🧅'], ['l’ail', 'garlic', '🧄'], ['le concombre', 'cucumber', '🥒'], ['le maïs', 'corn', '🌽'], ['le champignon', 'mushroom', '🍄'],
     // animals
-    ['le chien', 'dog', '🐕'], ['le chat', 'cat', '🐈'], ['l’oiseau', 'bird', '🐦'], ['le cheval', 'horse', '🐎'], ['la vache', 'cow', '🐄'], ['le cochon', 'pig', '🐖'],
-    ['le mouton', 'sheep', '🐑'], ['la poule', 'hen', '🐔'], ['le lapin', 'rabbit', '🐇'], ['la souris', 'mouse', '🐁'], ['l’ours', 'bear', '🐻'], ['le loup', 'wolf', '🐺'],
-    ['le renard', 'fox', '🦊'], ['l’orignal', 'moose', '🫎'], ['le castor', 'beaver', '🦫'], ['le canard', 'duck', '🦆'], ['le papillon', 'butterfly', '🦋'], ['l’abeille', 'bee', '🐝'],
+    ['le chien', 'dog', 'anim:6789'], ['le chat', 'cat', 'anim:6790'], ['l’oiseau', 'bird', 'anim:6795'], ['le cheval', 'horse', 'anim:6801'], ['la vache', 'cow', 'anim:6791'], ['le cochon', 'pig', 'anim:6803'],
+    ['le mouton', 'sheep', 'anim:6805'], ['la poule', 'hen', 'anim:6792'], ['le lapin', 'rabbit', '🐇'], ['la souris', 'mouse', 'anim:6813'], ['l’ours', 'bear', 'anim:6797'], ['le loup', 'wolf', 'anim:6808'],
+    ['le renard', 'fox', '🦊'], ['l’orignal', 'moose', '🫎'], ['le castor', 'beaver', '🦫'], ['le canard', 'duck', 'anim:6798'], ['le papillon', 'butterfly', '🦋'], ['l’abeille', 'bee', 'anim:6799'],
     // family & people
     ['la mère', 'mother', '👩'], ['le père', 'father', '👨'], ['le frère', 'brother', '👦'], ['la sœur', 'sister', '👧'], ['le bébé', 'baby', '👶'], ['la grand-mère', 'grandmother', '👵'],
     ['le grand-père', 'grandfather', '👴'], ['la famille', 'family', '👪'], ['l’ami', 'friend (m)', '🧑‍🤝‍🧑'], ['l’homme', 'man', '🧔'], ['la femme', 'woman', '👩‍🦰'], ['l’enfant', 'child', '🧒'],
@@ -34,8 +34,8 @@
     ['l’église', 'church', '⛪'], ['le magasin', 'shop', '🏬'], ['la pharmacie', 'pharmacy', '💊'], ['le restaurant', 'restaurant', '🍴'], ['le parc', 'park', '🌳'], ['le pont', 'bridge', '🌉'],
     ['le musée', 'museum', '🏛️'], ['le cinéma', 'cinema', '🎬'], ['l’usine', 'factory', '🏭'], ['le stade', 'stadium', '🏟️'],
     // transport & travel
-    ['la voiture', 'car', '🚗'], ['l’autobus', 'bus', '🚌'], ['le train', 'train', '🚆'], ['le métro', 'subway', '🚇'], ['l’avion', 'plane', '✈️'], ['le vélo', 'bike', '🚲'],
-    ['le bateau', 'boat', '⛵'], ['le taxi', 'taxi', '🚕'], ['le camion', 'truck', '🚚'], ['la valise', 'suitcase', '🧳'], ['le billet', 'ticket', '🎫'], ['le passeport', 'passport', '🛂'],
+    ['la voiture', 'car', '🚗'], ['l’autobus', 'bus', '🚌'], ['le train', 'train', '🚆'], ['le métro', 'subway', '🚇'], ['l’avion', 'plane', '✈️'], ['le vélo', 'bike', 'anim:196'],
+    ['le bateau', 'boat', '⛵'], ['le taxi', 'taxi', '🚕'], ['le camion', 'truck', '🚚'], ['la valise', 'suitcase', 'anim:96'], ['le billet', 'ticket', '🎫'], ['le passeport', 'passport', '🛂'],
     ['la carte', 'map; card', '🗺️'], ['l’hôtel', 'hotel', '🏨'], ['la gare', 'train station', '🚉'], ['l’aéroport', 'airport', '🛫'],
     // nature & weather
     ['le soleil', 'sun', '☀️'], ['la lune', 'moon', '🌙'], ['l’étoile', 'star', '⭐'], ['la pluie', 'rain', '🌧️'], ['la neige', 'snow', '❄️'], ['le vent', 'wind', '💨'],
@@ -64,10 +64,10 @@
     ['le matin', 'morning', '🌅'], ['l’après-midi', 'afternoon', '🌤️'], ['le soir', 'evening', '🌆'], ['la nuit', 'night', '🌃'], ['l’heure', 'hour; time', '🕐'], ['la semaine', 'week', '🗓️'], ['le mois', 'month', '🗓️'],
     ['l’hiver', 'winter', '☃️'], ['le printemps', 'spring', '🌷'], ['l’été', 'summer', '🌞'], ['l’automne', 'autumn', '🍂'],
     // actions
-    ['manger', 'to eat', '🍽️'], ['boire', 'to drink', '🥤'], ['dormir', 'to sleep', '😴'], ['courir', 'to run', '🏃'], ['marcher', 'to walk', '🚶'], ['nager', 'to swim', '🏊'],
-    ['lire', 'to read', '📖'], ['écrire', 'to write', '✍️'], ['parler', 'to speak', '🗣️'], ['écouter', 'to listen', '🎧'], ['regarder', 'to watch', '👀'], ['chanter', 'to sing', '🎤'],
-    ['cuisiner', 'to cook', '🧑‍🍳'], ['travailler', 'to work', '💼'], ['acheter', 'to buy', '🛒'], ['payer', 'to pay', '💳'], ['ouvrir', 'to open', '📂'], ['fermer', 'to close', '🔒'],
-    ['donner', 'to give', '🎁'], ['prendre', 'to take', '🤲'], ['penser', 'to think', '💭'], ['rire', 'to laugh', '😂'], ['pleurer', 'to cry', '😢'], ['aimer', 'to love, to like', '❤️'],
+    ['manger', 'to eat', 'anim:136'], ['boire', 'to drink', 'anim:36'], ['dormir', 'to sleep', '😴'], ['courir', 'to run', 'anim:438'], ['marcher', 'to walk', '🚶'], ['nager', 'to swim', '🏊'],
+    ['lire', 'to read', '📖'], ['écrire', 'to write', '✍️'], ['parler', 'to speak', 'anim:616'], ['écouter', 'to listen', 'anim:378'], ['regarder', 'to watch', 'anim:653'], ['chanter', 'to sing', '🎤'],
+    ['cuisiner', 'to cook', 'anim:138'], ['travailler', 'to work', '💼'], ['acheter', 'to buy', 'anim:218'], ['payer', 'to pay', '💳'], ['ouvrir', 'to open', '📂'], ['fermer', 'to close', '🔒'],
+    ['donner', 'to give', '🎁'], ['prendre', 'to take', '🤲'], ['penser', 'to think', 'anim:56'], ['rire', 'to laugh', '😂'], ['pleurer', 'to cry', '😢'], ['aimer', 'to love, to like', 'anim:11'],
     // describing
     ['grand', 'big, tall', '🦒'], ['petit', 'small', '🐜'], ['chaud', 'hot', '🔥'], ['froid', 'cold', '🥶'], ['nouveau', 'new', '✨'], ['vieux', 'old', '🏚️'],
     ['heureux', 'happy', '😄'], ['triste', 'sad', '😞'], ['fatigué', 'tired', '🥱'], ['malade', 'sick', '🤒'], ['rapide', 'fast', '⚡'], ['lent', 'slow', '🐢'],
