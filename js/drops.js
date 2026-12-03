@@ -12,6 +12,25 @@
   const KG = window.FR;
   const INTERVALS = [0, 1, 3, 7, 16, 35, 90];
   const LENGTHS = [3, 5, 10];
+  const isBubbleLetter = (ch) => /[a-zàâäéèêëîïôöùûüçœæÿ]/i.test(ch);
+  const bubbleLetters = (k) => [...String(k).toLowerCase()].filter(isBubbleLetter);
+  // A random path of n touching cells (sideways or diagonal) on a size×size grid, never visiting a cell twice.
+  function gridPath(size, n) {
+    const cells = size * size;
+    const nb = (c) => { const x = c % size, y = Math.floor(c / size), out = [];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if ((dx || dy) && X >= 0 && Y >= 0 && X < size && Y < size) out.push(Y * size + X); }
+      return out; };
+    let budget = 20000;
+    const walk = (p, seen) => {
+      if (p.length === n) return p;
+      if (--budget < 0) return null;
+      const opts = nb(p[p.length - 1]).filter((c) => !seen.has(c)).sort(() => Math.random() - 0.5);
+      for (const c of opts) { seen.add(c); p.push(c); const r = walk(p, seen); if (r) return r; p.pop(); seen.delete(c); }
+      return null;
+    };
+    for (const start of shuffle([...Array(cells).keys()])) { const r = walk([start], new Set([start])); if (r) return r; if (budget < 0) break; }
+    return null;
+  }
   const SPELL_RE = /^(?:(?:le|la|les|un|une|des|du|au|aux|de|d’|d'|je|j’|j'|tu|il|elle|on|nous|vous|ils|elles) )?[a-zàâäéèêëîïôöùûüçœ'’-]{2,28}(?: [a-zàâäéèêëîïôöùûüçœ'’-]{1,22}){0,3}$/i;
   const bareWord = (k) => String(k).replace(/^(le|la|les|un|une|des) /, '').replace(/^l’/, '');
 
@@ -386,7 +405,7 @@
       const w = it.w, canListen = KG.speech.available();
       if (it.lv <= 0) return pickPic(it, 2);
       if (it.lv === 1) return canListen && Math.random() < 0.4 ? listen(it) : pickKg(it);
-      if (SPELL_RE.test(w.k)) return spell(it);
+      if (SPELL_RE.test(w.k)) return bubbleLetters(w.k).length <= 16 && Math.random() < 0.55 ? bubbles(it) : spell(it);
       return Math.random() < 0.5 || !canListen ? pickPic(it, 4) : listen(it);
     }
     function answered(it, ok) {
@@ -537,6 +556,82 @@
         const b = $$('.dchunk', poolEl).find((x) => KG.deaccent(x.textContent).startsWith(KG.deaccent(ch)));
         if (b) { b.click(); return true; } return false;
       };
+    }
+    /* ---- 5b. spell it on a letter grid: tap or swipe through the bubbles in order ---- */
+    function bubbles(it) {
+      const w = it.w, full = w.k, letters = bubbleLetters(full), n = letters.length;
+      const size = n <= 9 ? 3 : 4, cells = size * size;
+      const path = gridPath(size, n);
+      if (!path) return spell(it);
+      // Grid: the word's letters along a path of touching cells; decoys (letters not in the word) and blanks fill the rest.
+      const grid = new Array(cells).fill('');
+      path.forEach((c, i) => { grid[c] = letters[i]; });
+      const used = new Set(letters.map((l) => KG.deaccent(l)));
+      const pool = shuffle('aeiourstnlcdmpbvfgqhjxz'.split('').filter((l) => !used.has(l)));
+      let blanks = cells - n > 2 ? 1 : 0;
+      for (let c = 0, k = 0; c < cells; c++) if (!grid[c]) { if (blanks && Math.random() < 0.5) { blanks--; continue; } grid[c] = pool[k++ % pool.length] || ''; }
+      const card = render(`<span class="drop-tag">Spell it</span>
+        <div class="prompt-pic">${pic(w, 'lg')}</div>
+        <div class="bub-word" aria-live="polite" lang="fr"><span class="bub-done"></span><span class="bub-caret"></span></div>
+        <div class="bub-wrap"><svg class="bub-lines" aria-hidden="true"></svg>
+          <div class="bub-grid s${size}" role="group" aria-label="Letters: tap them in order to spell the word">${grid.map((l, c) => `<button type="button" class="bub" data-c="${c}" ${l ? '' : 'disabled aria-hidden="true"'} lang="fr">${esc(l)}</button>`).join('')}</div></div>
+        <div class="prompt-en">${esc(w.en)}</div>
+        <button type="button" class="linkish spell-skip">I don’t know</button>`, 'spell bubbles');
+      const gridEl = $('.bub-grid', card), lines = $('.bub-lines', card), doneEl = $('.bub-done', card);
+      const btn = (c) => $(`.bub[data-c="${c}"]`, gridEl);
+      let pos = 0, mistakes = 0, last = -1, dragging = false;
+      const near = (a, b) => a >= 0 && b >= 0 && Math.abs((a % size) - (b % size)) <= 1 && Math.abs(Math.floor(a / size) - Math.floor(b / size)) <= 1;
+      // The word as typed so far, with spaces and apostrophes filled in automatically.
+      const shown = () => { let k = 0, out = ''; for (const ch of full) { if (k >= pos) break; out += ch; if (isBubbleLetter(ch)) k++; } return out; };
+      const paint = () => {
+        doneEl.textContent = shown();
+        $$('.bub', gridEl).forEach((b) => { const c = +b.dataset.c; b.classList.toggle('near', pos > 0 && !b.classList.contains('on') && near(c, last) && !b.disabled); });
+        const r = gridEl.getBoundingClientRect(), pts = path.slice(0, pos).map((c) => { const q = btn(c).getBoundingClientRect(); return `${q.left - r.left + q.width / 2},${q.top - r.top + q.height / 2}`; });
+        lines.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+        lines.innerHTML = pts.length > 1 ? `<polyline points="${pts.join(' ')}"/>` : '';
+      };
+      const finish = (skipped) => {
+        card.dataset.done = '1'; dragging = false;
+        $$('.bub', gridEl).forEach((b) => { b.disabled = true; });
+        const ok = !skipped && mistakes < 2;
+        answered(it, ok);
+        if (ok) { gridEl.classList.add('right'); say(full); success(next); } else failure(w);
+      };
+      const choose = (b) => {
+        if (!b || b.disabled || card.dataset.done || b.classList.contains('on')) return;
+        const want = letters[pos], c = +b.dataset.c;
+        // Any bubble with the right letter counts (by tap, or by swipe from a touching bubble).
+        if (b.textContent === want) {
+          if (c !== path[pos]) { const i = path.indexOf(c, pos); if (i > pos) [path[pos], path[i]] = [path[i], path[pos]]; else path[pos] = c; }
+          b.classList.add('on'); pos++; last = c; sfx(pos === n ? 'spell' : 'tap'); paint();
+          if (pos === n) finish(false);
+        } else {
+          mistakes++; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 600); sfx('miss');
+          if (mistakes >= 2) { const h = btn(path[pos]); h.classList.add('hint'); }
+        }
+      };
+      gridEl.addEventListener('pointerdown', (e) => { const b = e.target.closest('.bub'); if (!b) return; e.preventDefault(); dragging = true; gridEl.setPointerCapture(e.pointerId); choose(b); });
+      gridEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const b = document.elementFromPoint(e.clientX, e.clientY); const bb = b && b.closest && b.closest('.bub');
+        if (bb && !bb.classList.contains('on') && gridEl.contains(bb)) {
+          const q = bb.getBoundingClientRect(), dx = e.clientX - (q.left + q.width / 2), dy = e.clientY - (q.top + q.height / 2);
+          if (dx * dx + dy * dy < (q.width * 0.38) ** 2) choose(bb); // only the bubble's centre counts, so diagonal swipes don't clip neighbours
+        }
+      });
+      const up = () => { dragging = false; };
+      gridEl.addEventListener('pointerup', up); gridEl.addEventListener('pointercancel', up);
+      gridEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(e.target.closest('.bub')); } });
+      $('.spell-skip', card).addEventListener('click', () => { if (!card.dataset.done) finish(true); });
+      S.keys = (e) => { // type the letters
+        const ch = e.key && e.key.length === 1 ? e.key.toLowerCase() : '';
+        if (!ch || card.dataset.done) return false;
+        const cand = $$('.bub', gridEl).filter((b) => !b.disabled && !b.classList.contains('on') && KG.deaccent(b.textContent) === KG.deaccent(ch));
+        if (!cand.length) return false;
+        const want = cand.find((b) => b.textContent === letters[pos]);
+        choose(want || cand[0]); return true;
+      };
+      requestAnimationFrame(paint);
     }
     /* ---- 6. match pairs ---- */
     function pairs(seen) {
